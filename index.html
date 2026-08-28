@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Vital — Fitness, Hydration & Vitamins</title>
+  <meta name="description" content="Track workouts on an interactive muscle map, hydration with a filling glass, and daily vitamins.">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+
+  <!-- iOS home-screen app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Vital">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div>
+      <h1 class="brand" id="page-title">Fitness</h1>
+      <p class="today" id="today-label"></p>
+    </div>
+    <button class="icon-btn" id="btn-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <main class="pages">
+
+    <!-- ============ FITNESS ============ -->
+    <section class="page active" id="page-fitness">
+
+      <div class="stat-row">
+        <button class="stat-tile" id="tile-calories">
+          <span class="stat-label">Calories</span>
+          <span class="stat-value" id="cal-value">0</span>
+          <span class="stat-sub" id="cal-sub">of 2,200 kcal</span>
+          <span class="meter"><span class="meter-fill cal" id="cal-meter"></span></span>
+        </button>
+        <button class="stat-tile" id="tile-steps">
+          <span class="stat-label">Steps</span>
+          <span class="stat-value" id="steps-value">0</span>
+          <span class="stat-sub" id="steps-sub">of 8,000</span>
+          <span class="meter"><span class="meter-fill steps" id="steps-meter"></span></span>
+        </button>
+      </div>
+
+      <div class="card body-card">
+        <div class="card-head">
+          <h2>Muscle map</h2>
+          <div class="seg-group">
+            <div class="seg" id="seg-sex" role="group" aria-label="Body type">
+              <button data-sex="male" class="active">Male</button>
+              <button data-sex="female">Female</button>
+            </div>
+            <div class="seg" id="seg-view" role="group" aria-label="View">
+              <button data-view="front" class="active">Front</button>
+              <button data-view="back">Back</button>
+            </div>
+          </div>
+        </div>
+        <div class="body-stage" id="body-stage"></div>
+        <div class="heat-legend">
+          <span>Rested</span>
+          <span class="heat-scale" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>Trained this week</span>
+        </div>
+        <p class="hint">Tap a muscle to see its training history</p>
+      </div>
+
+      <button class="primary-btn" id="btn-log-workout">＋ &nbsp;Log workout</button>
+
+      <div class="card">
+        <div class="card-head"><h2>This week</h2><span class="card-aside" id="week-total"></span></div>
+        <div class="chart" id="chart-week"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Recent workouts</h2></div>
+        <div id="workout-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ HYDRATION ============ -->
+    <section class="page" id="page-hydration">
+      <div class="cup-wrap">
+        <div class="cup-readout">
+          <span class="cup-amount" id="water-amount">0</span>
+          <span class="cup-unit">ml</span>
+          <span class="cup-goal" id="water-goal-label">of 2,500 ml</span>
+        </div>
+        <div class="cup-stage" id="cup-stage"></div>
+        <p class="goal-chip hidden" id="goal-chip">🎉 Goal reached — great job!</p>
+      </div>
+
+      <div class="quick-row" id="water-quick">
+        <button class="quick-btn" data-ml="150"><span class="q-ico">🥃</span>150</button>
+        <button class="quick-btn" data-ml="250"><span class="q-ico">🥛</span>250</button>
+        <button class="quick-btn" data-ml="330"><span class="q-ico">🧃</span>330</button>
+        <button class="quick-btn" data-ml="500"><span class="q-ico">💧</span>500</button>
+      </div>
+      <div class="row-2">
+        <button class="ghost-btn" id="btn-water-custom">Custom amount</button>
+        <button class="ghost-btn" id="btn-water-undo">Undo last</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Last 7 days</h2><span class="card-aside" id="water-avg"></span></div>
+        <div class="chart" id="chart-water"></div>
+      </div>
+    </section>
+
+    <!-- ============ VITAMINS ============ -->
+    <section class="page" id="page-vitamins">
+      <div class="card">
+        <div class="card-head"><h2>Today's intake</h2><span class="card-aside" id="vit-count"></span></div>
+        <div id="vitamin-list" class="list"></div>
+        <button class="ghost-btn full" id="btn-add-vitamin">＋ Add supplement</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Last 7 days</h2></div>
+        <div id="vitamin-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-page="fitness">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 4 4m0 0v3m0-3h3M17.5 6.5 20 4m0 0v3m0-3h-3M6.5 17.5 4 20m0 0v-3m0 3h3m10.5-2.5L20 20m0 0v-3m0 3h-3"/><circle cx="12" cy="12" r="3.5"/></svg>
+      <span>Fitness</span>
+    </button>
+    <button class="tab" data-page="hydration">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6.5 7.1 6.5 12a6.5 6.5 0 0 1-13 0c0-4.9 6.5-12 6.5-12z"/></svg>
+      <span>Hydration</span>
+    </button>
+    <button class="tab" data-page="vitamins">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="m8.5 15.5 7-7"/></svg>
+      <span>Vitamins</span>
+    </button>
+  </nav>
+
+  <div class="sheet-backdrop hidden" id="sheet-backdrop"></div>
+  <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+</div>
+
+<script src="./js/exercises.js"></script>
+<script src="./js/body.js"></script>
+<script src="./js/charts.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

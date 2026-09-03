@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CHIMERA // Avatar-Centric Fitness Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#0A0F1D; --line:#1E293B; --cyan:#38BDF8; --orange:#F97316; --orange2:#FF8A00;
+    --gold:#FACC15; --crimson:#EF4444; --crimson2:#DC2626;
+  }
+  html,body{background:var(--void);color:#E2E8F0;font-family:'Rajdhani',system-ui,sans-serif;min-height:100%;overflow-x:hidden}
+  .font-display{font-family:'Orbitron',system-ui,sans-serif}
+  .glass{background:rgba(15,23,42,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.18);box-shadow:0 0 0 1px rgba(255,255,255,.02) inset,0 10px 40px rgba(0,0,0,.45)}
+  .glass-strong{background:rgba(15,23,42,.8)}
+  .neon-text{text-shadow:0 0 8px rgba(56,189,248,.8),0 0 20px rgba(56,189,248,.4)}
+  .scanlines::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(56,189,248,.025) 0 1px,transparent 1px 3px);mix-blend-mode:screen}
+  .void-bg{background:
+    radial-gradient(1200px 600px at 20% -10%,rgba(56,189,248,.10),transparent 60%),
+    radial-gradient(900px 500px at 90% 110%,rgba(249,115,22,.08),transparent 60%),
+    var(--void)}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(56,189,248,.25);border-radius:3px}
+
+  /* ---- Grid & stations ---- */
+  .tile{fill:rgba(56,189,248,.03);stroke:var(--line);stroke-width:1;transition:fill .2s,stroke .2s;cursor:default}
+  .tile.placeable{fill:rgba(56,189,248,.08);stroke:rgba(56,189,248,.5);cursor:crosshair}
+  .tile.placeable:hover,.tile.drop-target{fill:rgba(56,189,248,.22);stroke:var(--cyan)}
+  .station{cursor:pointer;transition:filter .3s}
+  .station .wire{fill:rgba(56,189,248,.06);stroke:var(--cyan);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;transition:stroke .5s,fill .5s}
+  .station .pad{fill:rgba(56,189,248,.05);stroke:rgba(56,189,248,.35);stroke-width:1;stroke-dasharray:4 3;transition:all .5s}
+  .station .label{fill:#7DD3FC;font-size:8px;font-family:'Orbitron';letter-spacing:.12em;opacity:.8;text-anchor:middle}
+  .station:hover .wire{filter:drop-shadow(0 0 6px var(--cyan))}
+  .station.selected .pad{stroke:var(--cyan);stroke-dasharray:none;fill:rgba(56,189,248,.14)}
+  .station.active .wire{stroke:var(--orange2);fill:rgba(249,115,22,.16);animation:moltenPulse 1.6s ease-in-out infinite}
+  .station.active .pad{stroke:var(--orange);fill:rgba(249,115,22,.1);stroke-dasharray:none}
+  .station.active .label{fill:#FDBA74}
+  .station.dragging{opacity:.5}
+  @keyframes moltenPulse{
+    0%,100%{filter:drop-shadow(0 0 4px #F97316) drop-shadow(0 0 10px rgba(255,138,0,.5))}
+    50%{filter:drop-shadow(0 0 10px #FF8A00) drop-shadow(0 0 24px rgba(255,138,0,.9))}
+  }
+  .gridline{stroke:var(--line);stroke-width:1}
+  .gridline.major{stroke:rgba(56,189,248,.35)}
+
+  /* ---- Avatar muscle tiers ---- */
+  .muscle{transition:fill .8s ease,stroke .8s ease,filter .8s ease;cursor:pointer;stroke-width:1}
+  .muscle.t1{fill:rgba(56,189,248,.20);stroke:rgba(56,189,248,.55)}
+  .muscle.t2{fill:#F97316;stroke:#FF8A00;animation:pumpGlow 1.4s ease-in-out infinite}
+  .muscle.t3{fill:#FACC15;stroke:#FDE68A;filter:drop-shadow(0 0 6px rgba(250,204,21,.9)) drop-shadow(0 0 14px rgba(250,204,21,.45))}
+  .muscle.t4{fill:#DC2626;stroke:#EF4444;animation:eliteAura 2.2s ease-in-out infinite}
+  .muscle:hover{stroke:#fff;stroke-width:1.5}
+  @keyframes pumpGlow{
+    0%,100%{filter:drop-shadow(0 0 4px #F97316) drop-shadow(0 0 10px rgba(255,138,0,.55))}
+    50%{filter:drop-shadow(0 0 10px #FF8A00) drop-shadow(0 0 22px rgba(255,138,0,.95))}
+  }
+  @keyframes eliteAura{
+    0%,100%{filter:drop-shadow(0 0 5px #EF4444) drop-shadow(0 0 14px rgba(239,68,68,.7))}
+    50%{filter:drop-shadow(0 0 12px #EF4444) drop-shadow(0 0 30px rgba(220,38,38,1))}
+  }
+  .body-wire{fill:rgba(56,189,248,.04);stroke:rgba(56,189,248,.7);stroke-width:1.2;filter:drop-shadow(0 0 4px rgba(56,189,248,.5))}
+  .body-mesh{stroke:rgba(56,189,248,.14);stroke-width:.5;fill:none}
+  .muscle.flash{animation:hitFlash .6s ease-out}
+  @keyframes hitFlash{0%{filter:drop-shadow(0 0 0 #fff) brightness(3)}100%{filter:drop-shadow(0 0 12px #FF8A00) brightness(1)}}
+  .particle{fill:#FFB347;filter:drop-shadow(0 0 4px #FF8A00)}
+  .arc-path{fill:none;stroke:url(#arcGrad);stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 6px #FF8A00)}
+  .avatar-pedestal{animation:pedestalSpin 8s linear infinite;transform-origin:center}
+  @keyframes pedestalSpin{to{transform:rotate(360deg)}}
+
+  /* ---- Misc UI ---- */
+  .btn-primary{background:linear-gradient(135deg,#F97316,#FF8A00);color:#0A0F1D;font-weight:700;letter-spacing:.08em;box-shadow:0 0 16px rgba(249,115,22,.45),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,box-shadow .15s}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 0 28px rgba(249,115,22,.75)}
+  .btn-primary:active{transform:translateY(0) scale(.98)}
+  .btn-ghost{border:1px solid rgba(56,189,248,.3);color:#7DD3FC;transition:all .15s}
+  .btn-ghost:hover{background:rgba(56,189,248,.1);border-color:var(--cyan)}
+  .chip{border:1px solid rgba(56,189,248,.25);background:rgba(56,189,248,.06)}
+  .tray-item{border:1px solid rgba(56,189,248,.22);background:rgba(15,23,42,.6);transition:all .15s;cursor:grab}
+  .tray-item:hover{border-color:var(--cyan);background:rgba(56,189,248,.12);transform:translateY(-2px)}
+  .tray-item.armed{border-color:var(--orange);box-shadow:0 0 14px rgba(249,115,22,.5)}
+  .seg{border:1px solid rgba(56,189,248,.3)}
+  .seg button{transition:all .2s}
+  .seg button.on{background:rgba(56,189,248,.2);color:#fff;text-shadow:0 0 8px var(--cyan)}
+  .xp-bar{background:linear-gradient(90deg,#38BDF8,#F97316,#FACC15);box-shadow:0 0 12px rgba(249,115,22,.6);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .xp-pop{position:fixed;pointer-events:none;font-family:'Orbitron';font-weight:900;color:#FDE68A;text-shadow:0 0 10px #F97316,0 0 20px #FF8A00;animation:xpPop 1.2s ease-out forwards;z-index:60}
+  @keyframes xpPop{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-20px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
+  .feed-item{animation:slideIn .4s ease-out;border-left:2px solid var(--orange)}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+  .modal-bg{background:rgba(10,15,29,.7);backdrop-filter:blur(6px)}
+  .modal-card{animation:modalIn .25s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes modalIn{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+  .num-input{background:rgba(10,15,29,.8);border:1px solid rgba(56,189,248,.3);color:#fff;font-family:'Orbitron';text-align:center}
+  .num-input:focus{outline:none;border-color:var(--orange);box-shadow:0 0 10px rgba(249,115,22,.5)}
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+  .flash-screen{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(255,138,0,.35),transparent 40%);animation:screenFlash .5s ease-out forwards;z-index:55}
+  @keyframes screenFlash{from{opacity:1}to{opacity:0}}
+  .tier-dot{width:12px;height:12px;border-radius:9999px;display:inline-block}
+  .legend-row.current{background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.4)}
+  .toast{animation:slideIn .3s ease-out}
+  .streak-flame{animation:flicker 1.2s ease-in-out infinite}
+  @keyframes flicker{0%,100%{filter:drop-shadow(0 0 4px #F97316)}50%{filter:drop-shadow(0 0 10px #FACC15)}}
+  .decay-tick{animation:decayFlash .5s}
+  @keyframes decayFlash{0%{color:#38BDF8}100%{color:inherit}}
+  .hint{animation:hintPulse 2s ease-in-out infinite}
+  @keyframes hintPulse{0%,100%{opacity:.5}50%{opacity:1}}
+</style>
+</head>
+<body class="void-bg relative scanlines">
+<!-- Global energy overlay -->
+<svg id="fxLayer" class="fixed inset-0 w-full h-full pointer-events-none z-50">
+  <defs>
+    <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="min-h-screen lg:h-screen flex flex-col gap-3 p-3 lg:p-4">
+
+  <!-- ================= HEADER ================= -->
+  <header class="glass rounded-2xl px-4 py-3 flex flex-wrap items-center gap-4">
+    <div class="flex items-center gap-3">
+      <div class="relative w-10 h-10 rounded-xl chip flex items-center justify-center">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="#38BDF8" stroke-width="1.6"><path d="M12 2v20M4 7l8 5 8-5M4 17l8-5 8 5"/></svg>
+        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping"></span>
+      </div>
+      <div>
+        <div class="font-display text-lg font-black tracking-widest neon-text text-sky-300">CHIMERA</div>
+        <div class="text-[10px] uppercase tracking-[.3em] text-slate-400 -mt-1">Avatar Progression // Home Base</div>
+      </div>
+    </div>
+
+    <div class="flex-1 min-w-[220px] flex items-center gap-3">
+      <div class="chip rounded-xl px-3 py-1.5 flex items-center gap-2">
+        <span class="text-[10px] uppercase tracking-widest text-slate-400">LVL</span>
+        <span id="hdrLevel" class="font-display text-xl font-bold text-white">1</span>
+      </div>
+      <div class="flex-1">
+        <div class="flex justify-between text-[10px] uppercase tracking-widest text-slate-400 mb-1">
+          <span>XP <span id="hdrXP" class="font-display text-sky-300">0</span></span>
+          <span id="hdrNext">0 / 500 to next</span>
+        </div>
+        <div class="h-2 rounded-full bg-slate-800/80 overflow-hidden border border-sky-500/20">
+          <div id="xpBar" class="xp-bar h-full rounded-full" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="chip rounded-xl px-3 py-1.5 flex items-center gap-2" title="Consecutive training days">
+        <svg class="w-4 h-4 streak-flame" viewBox="0 0 24 24" fill="#F97316"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 1-3s0 3 2 3c0-3 2-5 2-11z"/></svg>
+        <span id="hdrStreak" class="font-display font-bold text-orange-300">0</span>
+        <span class="text-[10px] uppercase tracking-widest text-slate-400">streak</span>
+      </div>
+      <div class="chip rounded-xl px-3 py-1.5 flex items-center gap-2" title="Total volume lifted">
+        <span class="text-[10px] uppercase tracking-widest text-slate-400">VOL</span>
+        <span id="hdrVolume" class="font-display font-bold text-yellow-300">0</span>
+        <span class="text-[10px] text-slate-400">kg</span>
+      </div>
+      <div class="seg rounded-xl overflow-hidden flex text-xs font-semibold uppercase tracking-widest">
+        <button data-gender="male" class="gender-btn on px-3 py-1.5">Male</button>
+        <button data-gender="female" class="gender-btn px-3 py-1.5">Female</button>
+      </div>
+      <button id="soundToggle" class="btn-ghost rounded-xl px-3 py-1.5 text-xs" title="Toggle audio">🔊</button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN STAGE ================= -->
+  <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-3">
+
+    <!-- Gym Grid -->
+    <section class="glass rounded-2xl relative overflow-hidden flex flex-col min-h-[420px]">
+      <div class="absolute top-3 left-4 z-10 flex items-center gap-2">
+        <span class="font-display text-[11px] tracking-[.25em] text-sky-300">HOME BASE GRID</span>
+        <span id="gridHint" class="hint text-[10px] text-slate-400 uppercase tracking-widest">Tap a station to log · drag to move</span>
+      </div>
+      <div class="absolute top-3 right-4 z-10 flex gap-2">
+        <div class="chip rounded-lg px-2 py-1 text-[10px] uppercase tracking-widest text-slate-400">Stations <span id="stationCount" class="text-sky-300 font-display">0</span></div>
+        <button id="clearActive" class="btn-ghost rounded-lg px-2 py-1 text-[10px] uppercase tracking-widest">Cool Down</button>
+      </div>
+      <svg id="gymSvg" viewBox="0 0 800 520" class="w-full h-full select-none" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity=".12"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <ellipse cx="400" cy="290" rx="380" ry="200" fill="url(#floorGlow)"/>
+        <g id="gridTiles"></g>
+        <g id="gridLines"></g>
+        <g id="gridStations"></g>
+        <g id="gridCoords" class="pointer-events-none"></g>
+      </svg>
+      <div id="emptyState" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div class="glass rounded-2xl px-6 py-4 text-center">
+          <div class="font-display text-sky-300 text-sm tracking-widest">GRID EMPTY</div>
+          <div class="text-slate-400 text-xs mt-1">Pick a station from the Add Station tray to build your sanctuary.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Avatar Panel -->
+    <aside class="glass rounded-2xl relative overflow-hidden flex flex-col p-4 gap-3 min-h-[600px] lg:min-h-0">
+      <div class="flex items-center justify-between">
+        <span class="font-display text-[11px] tracking-[.25em] text-sky-300">DIGITAL CHIMERA</span>
+        <div class="seg rounded-lg overflow-hidden flex text-[10px] font-semibold uppercase tracking-widest">
+          <button data-view="front" class="view-btn on px-2.5 py-1">Front</button>
+          <button data-view="back" class="view-btn px-2.5 py-1">Back</button>
+        </div>
+      </div>
+      <div class="flex-1 min-h-0 relative flex items-center justify-center">
+        <svg viewBox="0 0 200 40" class="absolute bottom-0 w-3/4 opacity-70 pointer-events-none">
+          <ellipse cx="100" cy="20" rx="90" ry="14" fill="none" stroke="#38BDF8" stroke-opacity=".4" stroke-dasharray="6 6" class="avatar-pedestal" style="transform-origin:100px 20px"/>
+          <ellipse cx="100" cy="20" rx="70" ry="10" fill="rgba(56,189,248,.06)" stroke="#38BDF8" stroke-opacity=".25"/>
+        </svg>
+        <svg id="avatarSvg" viewBox="0 0 200 420" class="h-full max-h-[420px] w-auto"></svg>
+        <div id="muscleTip" class="hidden absolute glass rounded-lg px-2.5 py-1.5 text-xs pointer-events-none z-10"></div>
+      </div>
+      <div id="avatarStatus" class="chip rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+        <span class="text-slate-400 uppercase tracking-widest text-[10px]">Dominant tier</span>
+        <span id="dominantTier" class="font-display text-sky-300">GENESIS</span>
+      </div>
+      <div id="legend" class="grid grid-cols-2 gap-1.5 text-[11px]">
+        <div data-tier="1" class="legend-row rounded-lg border border-transparent px-2 py-1.5 flex items-center gap-2"><span class="tier-dot" style="background:rgba(56,189,248,.35);box-shadow:0 0 6px #38BDF8"></span><div><div class="font-semibold text-slate-200">L1 Inactive</div><div class="text-slate-500 text-[10px]">Rest / Genesis</div></div></div>
+        <div data-tier="2" class="legend-row rounded-lg border border-transparent px-2 py-1.5 flex items-center gap-2"><span class="tier-dot" style="background:#F97316;box-shadow:0 0 8px #FF8A00"></span><div><div class="font-semibold text-slate-200">L2 Activated</div><div class="text-slate-500 text-[10px]">Just logged</div></div></div>
+        <div data-tier="3" class="legend-row rounded-lg border border-transparent px-2 py-1.5 flex items-center gap-2"><span class="tier-dot" style="background:#FACC15;box-shadow:0 0 8px #FACC15"></span><div><div class="font-semibold text-slate-200">L3 Sustained</div><div class="text-slate-500 text-[10px]">3+ sessions</div></div></div>
+        <div data-tier="4" class="legend-row rounded-lg border border-transparent px-2 py-1.5 flex items-center gap-2"><span class="tier-dot" style="background:#DC2626;box-shadow:0 0 8px #EF4444"></span><div><div class="font-semibold text-slate-200">L4 Elite</div><div class="text-slate-500 text-[10px]">Mastered</div></div></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= ACTION DOCK ================= -->
+  <footer class="glass rounded-2xl px-4 py-3 grid grid-cols-1 md:grid-cols-[auto_1fr_1fr] gap-4 items-center">
+    <div class="flex flex-col gap-2">
+      <button id="logSetBtn" class="btn-primary rounded-xl px-6 py-3 font-display text-sm">⚡ LOG SET</button>
+      <div class="flex gap-2">
+        <button id="fastForward" class="btn-ghost rounded-lg px-2 py-1 text-[10px] uppercase tracking-widest flex-1" title="Simulate 1 day of inactivity (decay)">⏩ +1 Day</button>
+        <button id="resetAll" class="btn-ghost rounded-lg px-2 py-1 text-[10px] uppercase tracking-widest" title="Reset all progress">↺</button>
+      </div>
+    </div>
+    <div>
+      <div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">Add Station <span class="text-slate-600">· click to arm, then tap a tile · or drag onto grid</span></div>
+      <div id="stationTray" class="flex gap-2 flex-wrap"></div>
+    </div>
+    <div class="min-w-0">
+      <div class="flex justify-between text-[10px] uppercase tracking-widest text-slate-400 mb-1.5"><span>Activity Feed</span><span id="feedCount">0 logs</span></div>
+      <div id="feed" class="h-[72px] overflow-y-auto space-y-1 pr-1 text-xs"><div class="text-slate-600 italic">No workouts logged yet. Every set fuels the avatar.</div></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= QUICK LOG MODAL ================= -->
+<div id="modal" class="hidden fixed inset-0 z-[70] modal-bg flex items-center justify-center p-4">
+  <div class="modal-card glass glass-strong rounded-2xl w-full max-w-md p-5 relative">
+    <button id="modalClose" class="absolute top-3 right-3 text-slate-400 hover:text-white text-lg leading-none">✕</button>
+    <div class="text-[10px] uppercase tracking-[.3em] text-slate-400">Quick Log</div>
+    <div id="modalTitle" class="font-display text-xl text-sky-300 neon-text mt-1">Flat Bench Press</div>
+    <div id="modalTargets" class="flex flex-wrap gap-1.5 mt-2"></div>
+    <div id="modalFields" class="grid grid-cols-3 gap-3 mt-5"></div>
+    <div class="mt-3 text-[11px] text-slate-400 flex justify-between"><span>Est. XP gain</span><span id="modalXP" class="font-display text-yellow-300">+0</span></div>
+    <button id="modalLog" class="btn-primary rounded-xl w-full mt-4 py-3 font-display text-sm">LOG WORKOUT</button>
+    <div id="modalError" class="hidden text-red-400 text-xs mt-2"></div>
+  </div>
+</div>
+
+<div id="toasts" class="fixed top-20 right-4 z-[80] space-y-2"></div>
+<script>
+/* =====================================================================
+   CHIMERA — Avatar-Centric Progression & Home Base Gym Mapping
+   Single-file prototype. Vanilla JS. No build step.
+   ===================================================================== */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const svgEl = (tag, attrs = {}, parent) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (parent) parent.appendChild(el);
+  return el;
+};
+const DAY = 86400000;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------------- Muscle groups ---------------- */
+const MUSCLES = {
+  chest:      { name: 'Chest (Pecs)',        group: 'Chest',     views: ['front'] },
+  traps:      { name: 'Traps',               group: 'Back',      views: ['back'] },
+  lats:       { name: 'Lats',                group: 'Back',      views: ['back'] },
+  delts:      { name: 'Shoulders (Delts)',   group: 'Shoulders', views: ['front', 'back'] },
+  biceps:     { name: 'Biceps',              group: 'Arms',      views: ['front'] },
+  triceps:    { name: 'Triceps',             group: 'Arms',      views: ['back'] },
+  abs:        { name: 'Abs',                 group: 'Core',      views: ['front'] },
+  obliques:   { name: 'Obliques',            group: 'Core',      views: ['front'] },
+  quads:      { name: 'Quads',               group: 'Legs',      views: ['front'] },
+  hamstrings: { name: 'Hamstrings',          group: 'Legs',      views: ['back'] },
+  glutes:     { name: 'Glutes',              group: 'Legs',      views: ['back'] },
+  calves:     { name: 'Calves',              group: 'Legs',      views: ['front', 'back'] },
+};
+
+/* ---------------- Station catalog ---------------- */
+const CATALOG = {
+  treadmill: {
+    name: 'Treadmill', icon: '🏃', mode: 'cardio', tag: 'Cardio / Calves / Quads',
+    targets: { calves: 1, quads: 0.8, hamstrings: 0.5 },
+    fields: [
+      { key: 'duration', label: 'Minutes', def: 20, min: 1, max: 300 },
+      { key: 'speed', label: 'km/h', def: 10, min: 1, max: 30, step: 0.5 },
+      { key: 'incline', label: 'Incline %', def: 2, min: 0, max: 15 },
+    ],
+  },
+  bench: {
+    name: 'Flat Bench Press', icon: '🏋️', mode: 'strength', tag: 'Chest / Triceps / Front Delts',
+    targets: { chest: 1, triceps: 0.75, delts: 0.6 },
+    fields: [
+      { key: 'sets', label: 'Sets', def: 3, min: 1, max: 20 },
+      { key: 'reps', label: 'Reps', def: 8, min: 1, max: 100 },
+      { key: 'weight', label: 'Weight kg', def: 60, min: 0, max: 500, step: 2.5 },
+    ],
+  },
+  squat: {
+    name: 'Squat Rack', icon: '🦵', mode: 'strength', tag: 'Quads / Glutes / Hamstrings',
+    targets: { quads: 1, glutes: 0.9, hamstrings: 0.7 },
+    fields: [
+      { key: 'sets', label: 'Sets', def: 4, min: 1, max: 20 },
+      { key: 'reps', label: 'Reps', def: 6, min: 1, max: 100 },
+      { key: 'weight', label: 'Weight kg', def: 80, min: 0, max: 600, step: 2.5 },
+    ],
+  },
+  kettlebell: {
+    name: 'Kettlebell Rack', icon: '🔔', mode: 'strength', tag: 'Core / Full Body / Shoulders',
+    targets: { abs: 1, obliques: 0.9, delts: 0.8, lats: 0.5, traps: 0.5, glutes: 0.4 },
+    fields: [
+      { key: 'sets', label: 'Sets', def: 3, min: 1, max: 20 },
+      { key: 'reps', label: 'Reps', def: 15, min: 1, max: 200 },
+      { key: 'weight', label: 'Weight kg', def: 16, min: 0, max: 100, step: 2 },
+    ],
+  },
+};
+
+/* ---------------- State ---------------- */
+const SAVE_KEY = 'chimera.v1';
+const defaultState = () => ({
+  gender: 'male', view: 'front', xp: 0, volume: 0, clockOffset: 0, sound: true,
+  stations: [], log: [], trainDays: [],
+  muscles: Object.fromEntries(Object.keys(MUSCLES).map(k => [k, { heat: 0, sessions: 0, last: 0, tick: 0 }])),
+});
+let state = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.muscles) return { ...defaultState(), ...s }; } catch (e) {}
+  return defaultState();
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+const now = () => Date.now() + state.clockOffset;
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+/* ---------------- Progression math ---------------- */
+const levelFor = xp => Math.floor(Math.sqrt(xp / 500)) + 1;
+const xpForLevel = l => (l - 1) ** 2 * 500;
+function tierOf(m) {
+  if (m.heat < 12) return 1;
+  if (m.sessions >= 6 && m.heat >= 55) return 4;
+  if (m.sessions >= 3 && m.heat >= 35) return 3;
+  return 2;
+}
+const TIER_NAMES = { 1: 'GENESIS', 2: 'ACTIVATED', 3: 'SUSTAINED', 4: 'ELITE' };
+const TIER_COLORS = { 1: '#38BDF8', 2: '#F97316', 3: '#FACC15', 4: '#EF4444' };
+
+function estimateXP(st, vals) {
+  if (st.mode === 'cardio') {
+    const d = +vals.duration || 0, s = +vals.speed || 0, i = +vals.incline || 0;
+    return Math.round(d * 6 + d * s * 0.9 + d * i * 1.2);
+  }
+  const sets = +vals.sets || 0, reps = +vals.reps || 0, w = +vals.weight || 0;
+  return Math.round(sets * reps * 4 + (sets * reps * w) / 12);
+}
+function intensityOf(st, vals) {
+  // 0.4 .. 1.4 multiplier on heat gain
+  if (st.mode === 'cardio') return clamp(0.4 + (+vals.duration || 0) / 30, 0.4, 1.4);
+  const vol = (+vals.sets || 0) * (+vals.reps || 0) * ((+vals.weight || 0) + 10);
+  return clamp(0.4 + vol / 2500, 0.4, 1.4);
+}
+
+/* Decay: every simulated day of inactivity cools a muscle by 20 heat.
+   When heat hits Level 1 territory, sessions bleed off too, so tiers regress. */
+function applyDecay() {
+  const t = now(); let changed = false;
+  for (const m of Object.values(state.muscles)) {
+    if (!m.tick) { m.tick = t; continue; }
+    const days = Math.floor((t - m.tick) / DAY);
+    if (days <= 0) continue;
+    for (let i = 0; i < days; i++) {
+      m.heat = Math.max(0, m.heat - 20);
+      if (m.heat < 12 && m.sessions > 0) m.sessions -= 1;
+    }
+    m.tick += days * DAY; changed = true;
+  }
+  return changed;
+}
+function computeStreak() {
+  const days = new Set(state.trainDays);
+  const today = Math.floor(now() / DAY);
+  let d = days.has(today) ? today : today - 1, n = 0;
+  while (days.has(d)) { n++; d--; }
+  return n;
+}
+
+/* =====================================================================
+   ISOMETRIC GRID
+   ===================================================================== */
+const GRID = { cols: 10, rows: 8, ox: 400, oy: 96, tw: 32, th: 16 }; // half tile width/height
+const iso = (c, r) => ({ x: GRID.ox + (c - r) * GRID.tw, y: GRID.oy + (c + r) * GRID.th });
+const gymSvg = $('#gymSvg');
+const tilesG = $('#gridTiles'), linesG = $('#gridLines'), stationsG = $('#gridStations'), coordsG = $('#gridCoords');
+let armedType = null;       // catalog key armed for placement
+let dragging = null;        // { id } station being moved
+let selectedStationId = null;
+
+function buildGrid() {
+  tilesG.innerHTML = ''; linesG.innerHTML = ''; coordsG.innerHTML = '';
+  for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) {
+    const p = iso(c, r);
+    const d = `M${p.x},${p.y - GRID.th} L${p.x + GRID.tw},${p.y} L${p.x},${p.y + GRID.th} L${p.x - GRID.tw},${p.y} Z`;
+    const t = svgEl('path', { d, class: 'tile', 'data-c': c, 'data-r': r }, tilesG);
+    t.addEventListener('click', () => onTileClick(c, r));
+    t.addEventListener('mouseenter', () => { if (dragging || armedType) t.classList.add('drop-target'); });
+    t.addEventListener('mouseleave', () => t.classList.remove('drop-target'));
+    t.addEventListener('mouseup', () => { if (dragging) dropStation(c, r); });
+  }
+  // major blueprint lines (every 2 tiles) + axis ticks
+  for (let c = 0; c <= GRID.cols; c += 2) { const a = iso(c, 0), b = iso(c, GRID.rows); svgEl('line', { x1: a.x, y1: a.y - GRID.th, x2: b.x, y2: b.y - GRID.th, class: 'gridline major', opacity: .6 }, linesG); }
+  for (let r = 0; r <= GRID.rows; r += 2) { const a = iso(0, r), b = iso(GRID.cols, r); svgEl('line', { x1: a.x, y1: a.y - GRID.th, x2: b.x, y2: b.y - GRID.th, class: 'gridline major', opacity: .6 }, linesG); }
+  for (let c = 0; c <= GRID.cols; c += 2) { const p = iso(c, GRID.rows); const t = svgEl('text', { x: p.x + 6, y: p.y + 4, fill: '#475569', 'font-size': 8, 'font-family': 'Orbitron' }, coordsG); t.textContent = c * 100; }
+  for (let r = 0; r <= GRID.rows; r += 2) { const p = iso(0, r); const t = svgEl('text', { x: p.x - 34, y: p.y - 12, fill: '#475569', 'font-size': 8, 'font-family': 'Orbitron' }, coordsG); t.textContent = r * 100; }
+}
+
+/* ---- Station geometry (drawn in local coords; tile centre = 0,0) ---- */
+const TW = GRID.tw, TH = GRID.th;
+// isometric helper: local iso coords (u along +col axis, v along +row axis, z up) -> screen
+const P = (u, v, z = 0) => `${(u - v) * (TW / 40)},${(u + v) * (TH / 40) - z}`;
+function isoBox(u0, v0, u1, v1, z0, z1, cls = 'wire') {
+  // returns 3 faces (top, left, right) of a box as path strings
+  const top = `M${P(u0, v0, z1)} L${P(u1, v0, z1)} L${P(u1, v1, z1)} L${P(u0, v1, z1)} Z`;
+  const left = `M${P(u0, v1, z1)} L${P(u1, v1, z1)} L${P(u1, v1, z0)} L${P(u0, v1, z0)} Z`;
+  const right = `M${P(u1, v0, z1)} L${P(u1, v1, z1)} L${P(u1, v1, z0)} L${P(u1, v0, z0)} Z`;
+  return [top, left, right].map(d => `<path class="${cls}" d="${d}"/>`).join('');
+}
+const line = (a, b, cls = 'wire') => `<path class="${cls}" d="M${a} L${b}"/>`;
+const plate = (u, v, z, r = 5) => `<ellipse class="wire" cx="${P(u, v, z).split(',')[0]}" cy="${P(u, v, z).split(',')[1]}" rx="${r * .55}" ry="${r}"/>`;
+
+const STATION_ART = {
+  treadmill: () => isoBox(-28, -12, 28, 12, 0, 6) +
+    isoBox(-30, -13, -22, 13, 6, 8) + // rear roller cap
+    line(P(22, -11, 6), P(22, -11, 34)) + line(P(22, 11, 6), P(22, 11, 34)) +
+    isoBox(20, -12, 28, 12, 34, 40) + // console
+    line(P(6, -11, 22), P(22, -11, 34)) + line(P(6, 11, 22), P(22, 11, 34)) + // handrails
+    `<path class="wire" d="M${P(-22, -8, 6.5)} L${P(18, -8, 6.5)} M${P(-22, 0, 6.5)} L${P(18, 0, 6.5)} M${P(-22, 8, 6.5)} L${P(18, 8, 6.5)}" opacity=".5"/>`,
+  bench: () => line(P(-22, 0, 0), P(-22, 0, 14)) + line(P(22, 0, 0), P(22, 0, 14)) +
+    line(P(-22, -8, 0), P(-22, 8, 0)) + line(P(22, -8, 0), P(22, 8, 0)) +
+    isoBox(-26, -6, 26, 6, 14, 18) + // bench top
+    line(P(20, -14, 0), P(20, -14, 40)) + line(P(20, 14, 0), P(20, 14, 40)) + // uprights
+    line(P(20, -30, 40), P(20, 30, 40)) + // barbell
+    plate(20, -22, 40, 7) + plate(20, -18, 40, 6) + plate(20, 22, 40, 7) + plate(20, 18, 40, 6),
+  squat: () => line(P(-14, -18, 0), P(-14, -18, 56)) + line(P(-14, 18, 0), P(-14, 18, 56)) +
+    line(P(14, -18, 0), P(14, -18, 56)) + line(P(14, 18, 0), P(14, 18, 56)) + // 4 posts
+    line(P(-14, -18, 56), P(-14, 18, 56)) + line(P(14, -18, 56), P(14, 18, 56)) +
+    line(P(-14, -18, 56), P(14, -18, 56)) + line(P(-14, 18, 56), P(14, 18, 56)) + // top frame
+    line(P(-14, -18, 0), P(-24, -18, 0)) + line(P(-14, 18, 0), P(-24, 18, 0)) + line(P(14, -18, 0), P(24, -18, 0)) + line(P(14, 18, 0), P(24, 18, 0)) + // feet
+    line(P(0, -18, 36), P(0, -18, 40)) + line(P(0, 18, 36), P(0, 18, 40)) + // j-hooks
+    line(P(0, -32, 40), P(0, 32, 40)) + // barbell
+    plate(0, -24, 40, 8) + plate(0, -20, 40, 6) + plate(0, 24, 40, 8) + plate(0, 20, 40, 6),
+  kettlebell: () => isoBox(-22, -10, 22, 10, 0, 4) + isoBox(-22, -10, 22, 10, 18, 22) +
+    line(P(-20, -8, 4), P(-20, -8, 18)) + line(P(20, -8, 4), P(20, -8, 18)) + line(P(-20, 8, 4), P(-20, 8, 18)) + line(P(20, 8, 4), P(20, 8, 18)) +
+    [-13, 0, 13].map(u => { const [x, y] = P(u, 0, 27).split(','); return `<circle class="wire" cx="${x}" cy="${y}" r="5"/><path class="wire" d="M${+x - 3},${+y - 4} q3,-6 6,0"/>`; }).join('') +
+    [-14, 0, 14].map(u => { const [x, y] = P(u, 0, 9).split(','); return `<circle class="wire" cx="${x}" cy="${y}" r="4.5"/><path class="wire" d="M${+x - 3},${+y - 3.5} q3,-5.5 6,0"/>`; }).join(''),
+};
+
+function renderStations() {
+  stationsG.innerHTML = '';
+  // draw back-to-front for correct overlap
+  const sorted = [...state.stations].sort((a, b) => (a.c + a.r) - (b.c + b.r));
+  for (const s of sorted) {
+    const def = CATALOG[s.type], p = iso(s.c, s.r);
+    const g = svgEl('g', { class: 'station' + (s.active ? ' active' : '') + (s.id === selectedStationId ? ' selected' : ''), transform: `translate(${p.x},${p.y})`, 'data-id': s.id }, stationsG);
+    g.innerHTML = `<path class="pad" d="M0,${-TH} L${TW},0 L0,${TH} L${-TW},0 Z"/>` + STATION_ART[s.type]() +
+      `<text class="label" x="0" y="${TH + 12}">${def.name.toUpperCase()}</text>`;
+    g.addEventListener('mousedown', e => startDrag(e, s.id));
+    g.addEventListener('click', e => { if (g.dataset.moved === '1') { g.dataset.moved = ''; return; } selectStation(s.id); openLogModal(s.id); });
+  }
+  $('#stationCount').textContent = state.stations.length;
+  $('#emptyState').classList.toggle('hidden', state.stations.length > 0);
+  save();
+}
+
+/* ---- placement / drag ---- */
+function armStation(type) {
+  armedType = armedType === type ? null : type;
+  $$('.tray-item').forEach(el => el.classList.toggle('armed', el.dataset.type === armedType));
+  $$('.tile').forEach(t => t.classList.toggle('placeable', !!armedType));
+  $('#gridHint').textContent = armedType ? `Tap a tile to place ${CATALOG[armedType].name}` : 'Tap a station to log · drag to move';
+}
+function tileFree(c, r, ignoreId) { return !state.stations.some(s => s.c === c && s.r === r && s.id !== ignoreId); }
+function onTileClick(c, r) {
+  if (!armedType) return;
+  if (!tileFree(c, r)) return toast('Tile occupied', 'warn');
+  placeStation(armedType, c, r); armStation(null);
+}
+function placeStation(type, c, r) {
+  const s = { id: uid(), type, c, r, active: false };
+  state.stations.push(s); renderStations(); sfx('place');
+  toast(`${CATALOG[type].name} installed at [${c},${r}]`);
+  return s;
+}
+function startDrag(e, id) {
+  if (e.button !== 0) return;
+  const start = { x: e.clientX, y: e.clientY };
+  const g = stationsG.querySelector(`[data-id="${id}"]`);
+  const onMove = ev => {
+    if (!dragging && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 6) {
+      dragging = { id }; g.classList.add('dragging'); g.style.pointerEvents = 'none'; $$('.tile').forEach(t => t.classList.add('placeable'));
+    }
+    if (dragging) {
+      // move the station visually with cursor (in svg coords)
+      const pt = svgPoint(gymSvg, ev.clientX, ev.clientY);
+      g.setAttribute('transform', `translate(${pt.x},${pt.y})`);
+    }
+  };
+  const onUp = ev => {
+    window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp);
+    if (dragging) {
+      g.dataset.moved = '1';
+      const tile = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (tile && tile.classList.contains('tile')) dropStation(+tile.dataset.c, +tile.dataset.r); else cancelDrag();
+    }
+  };
+  window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+}
+function dropStation(c, r) {
+  if (!dragging) return;
+  const s = state.stations.find(x => x.id === dragging.id);
+  if (s && tileFree(c, r, s.id)) { s.c = c; s.r = r; sfx('place'); }
+  cancelDrag();
+}
+function cancelDrag() { dragging = null; $$('.tile').forEach(t => t.classList.remove('placeable', 'drop-target')); renderStations(); }
+function svgPoint(svg, x, y) { const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function selectStation(id) { selectedStationId = id; $$('.station').forEach(g => g.classList.toggle('selected', g.dataset.id === id)); }
+
+/* ---- drag from tray onto grid (HTML5 DnD) ---- */
+function buildTray() {
+  const tray = $('#stationTray'); tray.innerHTML = '';
+  for (const [key, def] of Object.entries(CATALOG)) {
+    const el = document.createElement('button');
+    el.className = 'tray-item rounded-xl px-3 py-2 text-left flex items-center gap-2'; el.dataset.type = key; el.draggable = true;
+    el.innerHTML = `<span class="text-xl">${def.icon}</span><div><div class="font-semibold text-sm text-slate-100 leading-tight">${def.name}</div><div class="text-[10px] text-sky-400/80 uppercase tracking-wider">${def.tag}</div></div>`;
+    el.addEventListener('click', () => armStation(key));
+    el.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/plain', key); ev.dataTransfer.effectAllowed = 'copy'; $$('.tile').forEach(t => t.classList.add('placeable')); });
+    el.addEventListener('dragend', () => { if (!armedType) $$('.tile').forEach(t => t.classList.remove('placeable', 'drop-target')); });
+    tray.appendChild(el);
+  }
+  gymSvg.addEventListener('dragover', ev => { ev.preventDefault(); const t = document.elementFromPoint(ev.clientX, ev.clientY); $$('.tile.drop-target').forEach(x => x.classList.remove('drop-target')); if (t && t.classList.contains('tile')) t.classList.add('drop-target'); });
+  gymSvg.addEventListener('drop', ev => {
+    ev.preventDefault(); const key = ev.dataTransfer.getData('text/plain'); if (!CATALOG[key]) return;
+    const t = document.elementFromPoint(ev.clientX, ev.clientY);
+    $$('.tile').forEach(x => x.classList.remove('placeable', 'drop-target'));
+    if (t && t.classList.contains('tile')) { const c = +t.dataset.c, r = +t.dataset.r; if (tileFree(c, r)) placeStation(key, c, r); else toast('Tile occupied', 'warn'); }
+  });
+}
+</script>
+<script>
+/* =====================================================================
+   DIGITAL CHIMERA AVATAR — parametric SVG silhouette + muscle map
+   ===================================================================== */
+const avatarSvg = $('#avatarSvg');
+const BODY = {
+  male:   { sw: 50, waist: 32, hip: 36, chest: 'block' },
+  female: { sw: 41, waist: 25, hip: 40, chest: 'round' },
+};
+const ell = (cx, cy, rx, ry) => `M${cx - rx},${cy} a${rx},${ry} 0 1,0 ${rx * 2},0 a${rx},${ry} 0 1,0 ${-rx * 2},0 Z`;
+const poly = pts => 'M' + pts.map(p => p.join(',')).join(' L') + ' Z';
+const mirror = pts => pts.map(([x, y]) => [-x, y]);
+
+function silhouettePath(b) {
+  const { sw, waist, hip } = b;
+  const right = [
+    [10, 50], [12, 64], [sw - 6, 70], [sw + 6, 78], [sw + 16, 120], [sw + 20, 175], [sw + 22, 205], [sw + 10, 210],
+    [sw + 4, 178], [sw - 2, 132], [sw - 12, 96], [waist, 150], [hip, 200], [hip + 2, 235], [hip - 2, 300], [hip - 8, 385],
+    [hip + 8, 400], [hip - 16, 402], [hip - 22, 385], [hip - 20, 300], [4, 224],
+  ];
+  const pts = [...right, ...mirror(right).reverse()];
+  return 'M' + pts.map(([x, y]) => `${100 + x},${y}`).join(' L') + ' Z';
+}
+// muscle shapes are returned in centred coords (x offset from 100)
+function muscleShapes(b, view) {
+  const { sw, waist, hip } = b, m = {};
+  const both = (fn) => fn(1) + ' ' + fn(-1);
+  m.delts = both(s => ell(s * (sw - 2), 82, 11, 9));
+  m.calves = both(s => ell(s * (hip - 12), 340, 8, 30));
+  if (view === 'front') {
+    m.chest = b.chest === 'round'
+      ? both(s => ell(s * 16, 108, 14, 13))
+      : both(s => poly([[s * 4, 88], [s * 34, 92], [s * 36, 112], [s * 22, 122], [s * 4, 118]]));
+    m.biceps = both(s => ell(s * (sw + 5), 118, 7, 22));
+    m.abs = poly([[-13, 128], [13, 128], [waist - 10, 190], [0, 205], [-(waist - 10), 190]]);
+    m.obliques = both(s => poly([[s * 15, 132], [s * (waist - 4), 128], [s * (hip - 4), 190], [s * (waist - 8), 192]]));
+    m.quads = both(s => ell(s * (hip - 18), 268, 13, 50));
+  } else {
+    m.traps = poly([[-12, 66], [12, 66], [sw - 10, 78], [14, 100], [0, 110], [-14, 100], [-(sw - 10), 78]]);
+    m.lats = both(s => poly([[s * 12, 104], [s * (sw - 14), 100], [s * (waist + 2), 150], [s * 8, 168]]));
+    m.triceps = both(s => ell(s * (sw + 6), 120, 7, 22));
+    m.glutes = both(s => ell(s * (hip - 20), 212, 14, 16));
+    m.hamstrings = both(s => ell(s * (hip - 18), 278, 12, 46));
+  }
+  return m;
+}
+
+function renderAvatar() {
+  const b = BODY[state.gender], view = state.view;
+  avatarSvg.innerHTML = '';
+  const defs = svgEl('defs', {}, avatarSvg);
+  defs.innerHTML = `<clipPath id="bodyClip"><path d="${silhouettePath(b)}"/><circle cx="100" cy="30" r="22"/></clipPath>
+    <radialGradient id="avGlow" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#38BDF8" stop-opacity=".18"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/></radialGradient>`;
+  svgEl('rect', { x: 0, y: 0, width: 200, height: 420, fill: 'url(#avGlow)' }, avatarSvg);
+  const g = svgEl('g', { transform: view === 'back' ? 'translate(200,0) scale(-1,1)' : '' }, avatarSvg);
+  // wire mesh (clipped to body)
+  const mesh = svgEl('g', { 'clip-path': 'url(#bodyClip)' }, g);
+  let d = '';
+  for (let y = 10; y < 420; y += 12) d += `M0,${y} L200,${y} `;
+  for (let x = 10; x < 200; x += 12) d += `M${x},0 L${x},420 `;
+  svgEl('path', { d, class: 'body-mesh' }, mesh);
+  svgEl('path', { d: silhouettePath(b), class: 'body-wire' }, g);
+  svgEl('circle', { cx: 100, cy: 30, r: 22, class: 'body-wire' }, g);
+  // face hint / back-of-head hint
+  if (view === 'front') svgEl('path', { d: 'M92,30 q8,6 16,0 M94,22 h3 M103,22 h3', class: 'body-wire', fill: 'none', opacity: .5 }, g);
+  // muscles
+  const shapes = muscleShapes(b, view);
+  for (const [key, path] of Object.entries(shapes)) {
+    const dd = path.replace(/M(-?[\d.]+),/g, (_, x) => `M${+x + 100},`).replace(/L(-?[\d.]+),/g, (_, x) => `L${+x + 100},`);
+    // ellipses start with M(cx-rx),cy and arcs are relative -> only the M needs offset, handled above.
+    const el = svgEl('path', { d: dd, class: `muscle t${tierOf(state.muscles[key])}`, 'data-muscle': key }, g);
+    el.addEventListener('mouseenter', e => showMuscleTip(key, e));
+    el.addEventListener('mousemove', e => showMuscleTip(key, e));
+    el.addEventListener('mouseleave', hideMuscleTip);
+  }
+  updateAvatarStatus();
+}
+
+function refreshMuscleTiers() {
+  $$('.muscle', avatarSvg).forEach(el => {
+    const t = tierOf(state.muscles[el.dataset.muscle]);
+    el.classList.remove('t1', 't2', 't3', 't4'); el.classList.add('t' + t);
+  });
+  updateAvatarStatus();
+}
+function updateAvatarStatus() {
+  const tiers = Object.values(state.muscles).map(tierOf);
+  const dom = Math.max(...tiers);
+  const el = $('#dominantTier'); el.textContent = TIER_NAMES[dom]; el.style.color = TIER_COLORS[dom]; el.style.textShadow = `0 0 10px ${TIER_COLORS[dom]}`;
+  $$('.legend-row').forEach(r => r.classList.toggle('current', +r.dataset.tier === dom));
+  // per-tier counts in legend
+  $$('.legend-row').forEach(r => {
+    const t = +r.dataset.tier, n = tiers.filter(x => x === t).length;
+    let badge = r.querySelector('.cnt'); if (!badge) { badge = document.createElement('span'); badge.className = 'cnt ml-auto font-display text-[10px] text-slate-400'; r.appendChild(badge); }
+    badge.textContent = n ? `×${n}` : '';
+  });
+}
+function showMuscleTip(key, e) {
+  const m = state.muscles[key], t = tierOf(m), tip = $('#muscleTip');
+  tip.innerHTML = `<div class="font-semibold" style="color:${TIER_COLORS[t]}">${MUSCLES[key].name}</div>
+    <div class="text-slate-400">L${t} ${TIER_NAMES[t]} · heat ${Math.round(m.heat)} · ${m.sessions} sessions</div>
+    <div class="h-1 mt-1 rounded bg-slate-800"><div class="h-full rounded" style="width:${m.heat}%;background:${TIER_COLORS[t]}"></div></div>`;
+  tip.classList.remove('hidden');
+  const host = tip.parentElement.getBoundingClientRect();
+  tip.style.left = clamp(e.clientX - host.left + 12, 0, host.width - 170) + 'px'; tip.style.top = (e.clientY - host.top - 10) + 'px';
+}
+function hideMuscleTip() { $('#muscleTip').classList.add('hidden'); }
+
+/* =====================================================================
+   ENERGY TRANSFER — arc + particle trail from station to muscles
+   ===================================================================== */
+const fx = $('#fxLayer');
+function centerOf(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+function energyTransfer(stationId, targets, onArrive) {
+  const g = stationsG.querySelector(`[data-id="${stationId}"]`); if (!g) return onArrive();
+  const from = centerOf(g);
+  const keys = Object.keys(targets);
+  const avatarCenter = centerOf(avatarSvg);
+  let arrived = false;
+  keys.forEach((key, i) => {
+    const mEl = avatarSvg.querySelector(`[data-muscle="${key}"]`);
+    const to = mEl ? centerOf(mEl) : { x: avatarCenter.x + (Math.random() - .5) * 40, y: avatarCenter.y + (Math.random() - .5) * 80 };
+    const cx = (from.x + to.x) / 2 + (Math.random() - .5) * 80, cy = Math.min(from.y, to.y) - 90 - Math.random() * 80;
+    const path = svgEl('path', { d: `M${from.x},${from.y} Q${cx},${cy} ${to.x},${to.y}`, class: 'arc-path', opacity: 0 }, fx);
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    const dur = 700 + i * 90, t0 = performance.now() + i * 70;
+    const particles = Array.from({ length: 7 }, (_, k) => svgEl('circle', { r: 2.2 + Math.random() * 2, class: 'particle', opacity: 0 }, fx));
+    const step = now_ => {
+      const t = clamp((now_ - t0) / dur, 0, 1);
+      const ease = t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+      path.setAttribute('opacity', t < 1 ? .9 : 0); path.style.strokeDashoffset = len * (1 - ease);
+      particles.forEach((p, k) => {
+        const pt = clamp(ease - k * .045, 0, 1); const pos = path.getPointAtLength(pt * len);
+        p.setAttribute('cx', pos.x); p.setAttribute('cy', pos.y); p.setAttribute('opacity', t > 0 && t < 1 ? 1 - k * .1 : 0);
+      });
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        // impact burst
+        burst(to.x, to.y); if (mEl) { mEl.classList.remove('flash'); void mEl.offsetWidth; mEl.classList.add('flash'); }
+        setTimeout(() => { path.remove(); particles.forEach(p => p.remove()); }, 400);
+        if (!arrived) { arrived = true; onArrive(); }
+      }
+    };
+    requestAnimationFrame(step);
+  });
+  if (!keys.length) onArrive();
+}
+function burst(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2, d = 14 + Math.random() * 26;
+    const c = svgEl('circle', { cx: x, cy: y, r: 1.5 + Math.random() * 2, class: 'particle' }, fx);
+    c.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px)`, opacity: 0 }], { duration: 500 + Math.random() * 300, easing: 'ease-out' }).onfinish = () => c.remove();
+  }
+  const ring = svgEl('circle', { cx: x, cy: y, r: 4, fill: 'none', stroke: '#FDE68A', 'stroke-width': 2 }, fx);
+  ring.animate([{ r: 4, opacity: 1 }, { r: 36, opacity: 0 }], { duration: 500, easing: 'ease-out' }).onfinish = () => ring.remove();
+}
+</script>
+<script>
+/* =====================================================================
+   QUICK LOG MODAL, FEEDBACK LOOP, FEED, HEADER, DECAY, AUDIO, INIT
+   ===================================================================== */
+let modalStationId = null;
+function openLogModal(stationId) {
+  const s = state.stations.find(x => x.id === stationId); if (!s) return;
+  const def = CATALOG[s.type]; modalStationId = stationId;
+  $('#modalTitle').textContent = def.name;
+  $('#modalTargets').innerHTML = Object.entries(def.targets).map(([k, w]) => {
+    const t = tierOf(state.muscles[k]);
+    return `<span class="chip rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider" style="border-color:${TIER_COLORS[t]}55;color:${TIER_COLORS[t]}">${MUSCLES[k].name}${w < 1 ? ' <span class="opacity-60">×' + w + '</span>' : ''}</span>`;
+  }).join('');
+  $('#modalFields').innerHTML = def.fields.map(f => `<label class="block"><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">${f.label}</div>
+    <input class="num-input rounded-lg w-full py-2 text-lg" type="number" data-key="${f.key}" value="${f.def}" min="${f.min}" max="${f.max}" step="${f.step || 1}"></label>`).join('');
+  $('#modalError').classList.add('hidden');
+  updateModalXP();
+  $$('#modalFields input').forEach(i => i.addEventListener('input', updateModalXP));
+  $('#modal').classList.remove('hidden');
+  setTimeout(() => $('#modalFields input')?.select(), 50);
+}
+function modalValues() { const v = {}; $$('#modalFields input').forEach(i => v[i.dataset.key] = parseFloat(i.value)); return v; }
+function updateModalXP() {
+  const s = state.stations.find(x => x.id === modalStationId); if (!s) return;
+  $('#modalXP').textContent = '+' + estimateXP(CATALOG[s.type], modalValues());
+}
+function closeModal() { $('#modal').classList.add('hidden'); modalStationId = null; }
+
+function logWorkout() {
+  const s = state.stations.find(x => x.id === modalStationId); if (!s) return;
+  const def = CATALOG[s.type], vals = modalValues();
+  const bad = def.fields.find(f => isNaN(vals[f.key]) || vals[f.key] < f.min || vals[f.key] > f.max);
+  if (bad) { const e = $('#modalError'); e.textContent = `${bad.label} must be between ${bad.min} and ${bad.max}.`; e.classList.remove('hidden'); $('.modal-card').classList.add('shake'); setTimeout(() => $('.modal-card').classList.remove('shake'), 400); return; }
+  const xp = Math.max(25, estimateXP(def, vals)), intensity = intensityOf(def, vals);
+  closeModal();
+  applyDecay();
+  // station goes molten
+  s.active = true; s.lastLog = now(); renderStations(); selectStation(s.id);
+  sfx('launch'); haptic([20, 30, 20]);
+  const { x, y } = centerOf(stationsG.querySelector(`[data-id="${s.id}"]`));
+  screenFlash(x, y);
+  const summary = def.mode === 'cardio' ? `${vals.duration} min @ ${vals.speed} km/h` : `${vals.sets}×${vals.reps} @ ${vals.weight} kg`;
+  const volume = def.mode === 'cardio' ? 0 : vals.sets * vals.reps * vals.weight;
+
+  energyTransfer(s.id, def.targets, () => {
+    // ---- apply progression ----
+    const before = {};
+    for (const [k, w] of Object.entries(def.targets)) {
+      const m = state.muscles[k]; before[k] = tierOf(m);
+      m.heat = clamp(m.heat + 45 * w * intensity, 0, 100); m.sessions += 1; m.last = now(); m.tick = now();
+    }
+    const prevLevel = levelFor(state.xp);
+    state.xp += xp; state.volume += volume;
+    const today = Math.floor(now() / DAY); if (!state.trainDays.includes(today)) state.trainDays.push(today);
+    state.log.unshift({ id: uid(), t: now(), station: def.name, icon: def.icon, summary, xp, targets: Object.keys(def.targets) });
+    state.log = state.log.slice(0, 60);
+    save();
+    refreshMuscleTiers(); renderHeader(true); renderFeed();
+    sfx('hit'); haptic(40);
+    xpPop(xp);
+    // tier-up toasts
+    for (const [k, t0] of Object.entries(before)) { const t1 = tierOf(state.muscles[k]); if (t1 > t0) { toast(`${MUSCLES[k].name} → L${t1} ${TIER_NAMES[t1]}`, 'tier', TIER_COLORS[t1]); sfx('tierup'); } }
+    if (levelFor(state.xp) > prevLevel) { toast(`LEVEL UP → ${levelFor(state.xp)}`, 'level'); sfx('levelup'); haptic([30, 40, 30, 40, 80]); }
+  });
+}
+
+/* ---- header ---- */
+let shownXP = 0;
+function renderHeader(animate) {
+  const lvl = levelFor(state.xp), cur = xpForLevel(lvl), next = xpForLevel(lvl + 1);
+  $('#hdrLevel').textContent = lvl;
+  $('#hdrNext').textContent = `${state.xp - cur} / ${next - cur} to next`;
+  $('#xpBar').style.width = ((state.xp - cur) / (next - cur) * 100).toFixed(1) + '%';
+  $('#hdrStreak').textContent = computeStreak();
+  $('#hdrVolume').textContent = Math.round(state.volume).toLocaleString();
+  $('#soundToggle').textContent = state.sound ? '🔊' : '🔇';
+  const el = $('#hdrXP');
+  if (!animate) { shownXP = state.xp; el.textContent = state.xp.toLocaleString(); return; }
+  const from = shownXP, to = state.xp, t0 = performance.now();
+  const tick = t => { const p = clamp((t - t0) / 900, 0, 1), e = 1 - Math.pow(1 - p, 3); shownXP = Math.round(from + (to - from) * e); el.textContent = shownXP.toLocaleString(); if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function xpPop(xp) {
+  const r = $('#hdrXP').getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'xp-pop text-2xl'; el.textContent = `+${xp} XP`;
+  el.style.left = (r.left + r.width / 2) + 'px'; el.style.top = (r.bottom + 4) + 'px'; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+function screenFlash(x, y) { const f = document.createElement('div'); f.className = 'flash-screen'; f.style.setProperty('--fx', x + 'px'); f.style.setProperty('--fy', y + 'px'); document.body.appendChild(f); setTimeout(() => f.remove(), 600); }
+
+/* ---- feed ---- */
+function renderFeed() {
+  const feed = $('#feed'); $('#feedCount').textContent = `${state.log.length} logs`;
+  if (!state.log.length) { feed.innerHTML = '<div class="text-slate-600 italic">No workouts logged yet. Every set fuels the avatar.</div>'; return; }
+  feed.innerHTML = state.log.slice(0, 20).map(l => `<div class="feed-item pl-2 flex items-center gap-2">
+    <span>${l.icon}</span><span class="font-semibold text-slate-200">${l.station}</span><span class="text-slate-400">${l.summary}</span>
+    <span class="ml-auto font-display text-yellow-300 text-[11px]">+${l.xp}</span><span class="text-slate-600 text-[10px] w-14 text-right">${relTime(l.t)}</span></div>`).join('');
+}
+function relTime(t) { const d = now() - t; if (d < 60000) return 'just now'; if (d < 3600000) return Math.floor(d / 60000) + 'm ago'; if (d < DAY) return Math.floor(d / 3600000) + 'h ago'; return Math.floor(d / DAY) + 'd ago'; }
+
+/* ---- toasts ---- */
+function toast(msg, kind = 'info', color) {
+  const el = document.createElement('div');
+  const c = color || (kind === 'warn' ? '#F97316' : kind === 'level' ? '#FACC15' : '#38BDF8');
+  el.className = 'toast glass rounded-xl px-4 py-2 text-sm font-semibold'; el.style.borderColor = c + '88'; el.style.color = c; el.style.textShadow = `0 0 8px ${c}`;
+  el.textContent = msg; $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .4s'; el.style.opacity = 0; setTimeout(() => el.remove(), 400); }, 2600);
+}
+
+/* ---- decay / time ---- */
+function fastForward() {
+  state.clockOffset += DAY;
+  const changed = applyDecay();
+  // stations cool after a day
+  state.stations.forEach(s => { if (s.active && now() - (s.lastLog || 0) > DAY * 0.9) s.active = false; });
+  save(); refreshMuscleTiers(); renderStations(); renderHeader(false); renderFeed();
+  $('#hdrStreak').parentElement.classList.add('decay-tick'); setTimeout(() => $('#hdrStreak').parentElement.classList.remove('decay-tick'), 500);
+  toast(changed ? '+1 day: muscles cooling — stay consistent' : '+1 day simulated', 'warn');
+  sfx('decay');
+}
+function tickRealtime() { if (applyDecay()) { refreshMuscleTiers(); save(); } renderFeed(); }
+
+/* ---- audio + haptics ---- */
+let actx = null;
+function sfx(kind) {
+  if (!state.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), gnode = actx.createGain(); o.connect(gnode); gnode.connect(actx.destination);
+    const env = (peak, dur) => { gnode.gain.setValueAtTime(0.0001, t); gnode.gain.exponentialRampToValueAtTime(peak, t + 0.01); gnode.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + .02); };
+    switch (kind) {
+      case 'launch': o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(880, t + .35); env(.08, .4); break;
+      case 'hit': o.type = 'square'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(110, t + .18); env(.12, .2); break;
+      case 'tierup': o.type = 'triangle'; [523, 659, 784].forEach((f, i) => o.frequency.setValueAtTime(f, t + i * .08)); env(.1, .32); break;
+      case 'levelup': o.type = 'triangle'; [392, 523, 659, 784, 1046].forEach((f, i) => o.frequency.setValueAtTime(f, t + i * .09)); env(.12, .55); break;
+      case 'place': o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + .08); env(.06, .12); break;
+      case 'decay': o.type = 'sine'; o.frequency.setValueAtTime(440, t); o.frequency.exponentialRampToValueAtTime(160, t + .4); env(.05, .45); break;
+      default: o.type = 'sine'; o.frequency.setValueAtTime(600, t); env(.05, .1);
+    }
+  } catch (e) {}
+}
+function haptic(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+
+/* ---- wiring ---- */
+$$('.gender-btn').forEach(b => b.addEventListener('click', () => { state.gender = b.dataset.gender; $$('.gender-btn').forEach(x => x.classList.toggle('on', x === b)); renderAvatar(); save(); sfx('place'); }));
+$$('.view-btn').forEach(b => b.addEventListener('click', () => { state.view = b.dataset.view; $$('.view-btn').forEach(x => x.classList.toggle('on', x === b)); renderAvatar(); save(); }));
+$('#soundToggle').addEventListener('click', () => { state.sound = !state.sound; save(); renderHeader(false); sfx('place'); });
+$('#modalClose').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
+$('#modalLog').addEventListener('click', logWorkout);
+$('#modalFields').addEventListener('keydown', e => { if (e.key === 'Enter') logWorkout(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); armStation(null); } });
+$('#logSetBtn').addEventListener('click', () => {
+  if (!state.stations.length) { toast('Place a station first', 'warn'); $('#stationTray').classList.add('shake'); setTimeout(() => $('#stationTray').classList.remove('shake'), 400); return; }
+  const s = state.stations.find(x => x.id === selectedStationId) || state.stations[state.stations.length - 1];
+  selectStation(s.id); openLogModal(s.id);
+});
+$('#fastForward').addEventListener('click', fastForward);
+$('#clearActive').addEventListener('click', () => { state.stations.forEach(s => s.active = false); renderStations(); });
+$('#resetAll').addEventListener('click', () => { if (confirm('Reset all progress, stations and history?')) { state = defaultState(); save(); init(); } });
+window.addEventListener('resize', () => {});
+
+/* ---- init ---- */
+function init() {
+  buildGrid(); buildTray();
+  if (!state.stations.length && !state.log.length && !localStorage.getItem(SAVE_KEY)) {
+    // starter layout for first visit
+    state.stations = [
+      { id: uid(), type: 'treadmill', c: 6, r: 2, active: false },
+      { id: uid(), type: 'bench', c: 3, r: 5, active: false },
+      { id: uid(), type: 'squat', c: 7, r: 5, active: false },
+      { id: uid(), type: 'kettlebell', c: 2, r: 2, active: false },
+    ];
+  }
+  $$('.gender-btn').forEach(x => x.classList.toggle('on', x.dataset.gender === state.gender));
+  $$('.view-btn').forEach(x => x.classList.toggle('on', x.dataset.view === state.view));
+  applyDecay(); renderStations(); renderAvatar(); renderHeader(false); renderFeed(); save();
+}
+init();
+setInterval(tickRealtime, 30000);
+</script>
+</body>
+</html>
